@@ -1,0 +1,44 @@
+@startuml
+|Клієнт|
+start
+:Обирає товари та натискає «Оформити»;
+
+|Система магазину|
+if (Товари є в наявності?) then (ні)
+  |Клієнт|
+  :Отримує попередження showOutOfStockWarning();
+  stop
+else (так)
+  |Система магазину|
+  :Створює Order («Очікування оплати»);
+endif
+
+|Клієнт|
+:Натискає «Оплатити»;
+
+|Система магазину|
+:authorizePayment(orderId, amount) >
+
+|Платіжний шлюз|
+:authorizePayment(orderId, amount) <
+:Обробка транзакції;
+
+if (Транзакцію підтверджено?) then (так)
+  :paymentApproved(transactionId) >
+  |Система магазину|
+  :paymentApproved(transactionId) <
+  :Оновити статус на «Сплачено» та зафіксувати unit_price;
+  |Клієнт|
+  :Отримує showOrderConfirmed("Сплачено");
+  stop
+else (ні)
+  |Платіжний шлюз|
+  :paymentDeclined("Declined") >
+  |Система магазину|
+  :paymentDeclined("Declined") <
+  :Залишити статус «Очікування оплати»;
+  |Клієнт|
+  :Отримує showDeclinedWarning();
+  stop
+endif
+@enduml
