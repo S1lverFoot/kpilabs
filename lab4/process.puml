@@ -5,6 +5,7 @@ start
 
 |Система магазину|
 if (Товари є в наявності?) then (ні)
+  :Формує відмову (OutOfStock);
   |Клієнт|
   :Отримує showOutOfStockWarning();
   stop
@@ -32,30 +33,16 @@ endif
 :authorizePayment(orderId, amount)<
 :Обробка картки;
 
-if (Відповідь отримана за 30с?) then (ні — таймаут)
+if (Відповідь отримана за 30с?) then (ні)
   |Система магазину|
   :Фіксує gatewayTimeoutError();
   :Залишає статус «Очікування оплати»;
   |Клієнт|
-  :Отримує попередження про помилку з'єднання;
+  :Отримує попередження про таймаут;
   stop
 else (так)
   |Платіжний шлюз|
-  if (Транзакцію підтверджено?) then (так)
-    :paymentApproved(transactionId)>
-    |Система магазину|
-    :paymentApproved(transactionId)<
-    fork
-      :Фіксує unit_price у Order_Item\nта оновлює склад (decrementProductStock);
-      :Змінює статус Order на «Сплачено»;
-    fork again
-      :Формує чек та надсилає підтвердження;
-    end fork
-    |Клієнт|
-    :Отримує showOrderConfirmed("Сплачено");
-    stop
-  else (ні)
-    |Платіжний шлюз|
+  if (Транзакцію підтверджено?) then (ні)
     :paymentDeclined("Declined")>
     |Система магазину|
     :paymentDeclined("Declined")<
@@ -63,6 +50,21 @@ else (так)
     |Клієнт|
     :Отримує showDeclinedWarning();
     stop
+  else (так)
+    :paymentApproved(transactionId)>
   endif
 endif
+
+|Система магазину|
+:paymentApproved(transactionId)<
+fork
+  :Фіксує unit_price у Order_Item\nта оновлює склад (decrementProductStock);
+  :Змінює статус Order на «Сплачено»;
+fork again
+  :Формує чек та надсилає підтвердження;
+end fork
+
+|Клієнт|
+:Отримує showOrderConfirmed("Сплачено");
+stop
 @enduml
