@@ -6,7 +6,7 @@ start
 |Система магазину|
 if (Товари є в наявності?) then (ні)
   |Клієнт|
-  :Отримує попередження showOutOfStockWarning();
+  :Отримує showOutOfStockWarning();
   stop
 else (так)
   |Система магазину|
@@ -17,11 +17,20 @@ endif
 :Натискає «Оплатити»;
 
 |Система магазину|
-:authorizePayment(orderId, amount) >
+if (Транзакція вже в стані Processing?) then (так)
+  :Ігнорує дубль (ignoreDuplicateClick);
+  |Клієнт|
+  :Бачить статус displayCurrentProcessingStatus();
+  stop
+else (ні)
+  |Система магазину|
+  :Позначає замовлення як Processing;
+  :authorizePayment(orderId, amount) >
+endif
 
 |Платіжний шлюз|
 :authorizePayment(orderId, amount) <
-:Обробка транзакції;
+:Обробка картки;
 
 if (Відповідь отримана за 30с?) then (ні (таймаут))
   |Система магазину|
@@ -36,7 +45,12 @@ else (так)
     :paymentApproved(transactionId) >
     |Система магазину|
     :paymentApproved(transactionId) <
-    :Оновити статус на «Сплачено» та зафіксувати unit_price;
+    fork
+      :Фіксує unit_price у Order_Item\nта оновлює склад (decrementProductStock);
+      :Змінює статус Order на «Сплачено»;
+    fork again
+      :Формує чек та надсилає підтвердження;
+    end fork
     |Клієнт|
     :Отримує showOrderConfirmed("Сплачено");
     stop
@@ -45,7 +59,7 @@ else (так)
     :paymentDeclined("Declined") >
     |Система магазину|
     :paymentDeclined("Declined") <
-    :Залишити статус «Очікування оплати»;
+    :Залишає статус «Очікування оплати»;
     |Клієнт|
     :Отримує showDeclinedWarning();
     stop
