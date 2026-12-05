@@ -26,11 +26,11 @@ if (Транзакція вже в стані Processing?) then (так)
 else (ні)
   |Система магазину|
   :Позначає замовлення як Processing;
-  :authorizePayment(orderId, amount)>
+  :authorizePayment(orderId, amount); <<output>>
 endif
 
 |Платіжний шлюз|
-:authorizePayment(orderId, amount)<
+:authorizePayment(orderId, amount); <<input>>
 :Обробка картки;
 
 if (Відповідь отримана за 30с?) then (ні)
@@ -43,20 +43,20 @@ if (Відповідь отримана за 30с?) then (ні)
 else (так)
   |Платіжний шлюз|
   if (Транзакцію підтверджено?) then (ні)
-    :paymentDeclined("Declined")>
+    :paymentDeclined("Declined"); <<output>>
     |Система магазину|
-    :paymentDeclined("Declined")<
+    :paymentDeclined("Declined"); <<input>>
     :Залишає статус «Очікування оплати»;
     |Клієнт|
     :Отримує showDeclinedWarning();
     stop
   else (так)
-    :paymentApproved(transactionId)>
+    :paymentApproved(transactionId); <<output>>
   endif
 endif
 
 |Система магазину|
-:paymentApproved(transactionId)<
+:paymentApproved(transactionId); <<input>>
 fork
   :Фіксує unit_price у Order_Item\nта оновлює склад (decrementProductStock);
   :Змінює статус Order на «Сплачено»;
