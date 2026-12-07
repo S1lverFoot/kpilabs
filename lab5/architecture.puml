@@ -1,16 +1,31 @@
 @startuml
-component [StorefrontUI]
-component [APIGateway]
-component [AuthService]
-component [CatalogService]
-component [OrderService]
-component [NotificationService]
-component [DataAccessLayer]
-database "PostgreSQL" as DB
+left to right direction
 
-component [PaymentGateway]
-component [EmailSMSProvider]
-component [OAuthProvider]
+package "E-Commerce System (System Boundary)" {
+  component [StorefrontUI]
+  component [APIGateway]
+
+  package "Business Services" {
+    component [AuthService]
+    component [CatalogService]
+    component [OrderService]
+    component [NotificationService]
+  }
+
+  package "Data Access Layer" {
+    component [UserRepository]
+    component [CatalogRepository]
+    component [OrderRepository]
+  }
+
+  database "PostgreSQL\n(User, Product, Order, Order_Item)" as DB
+}
+
+cloud "External Integrations" {
+  component [PaymentGateway]
+  component [EmailSMSProvider]
+  component [OAuthProvider]
+}
 
 [StorefrontUI] --> [APIGateway]
 [APIGateway] --> [AuthService]
@@ -19,12 +34,16 @@ component [OAuthProvider]
 
 [OrderService] --> [CatalogService]
 [OrderService] --> [NotificationService]
+
+[AuthService] --> [UserRepository]
+[CatalogService] --> [CatalogRepository]
+[OrderService] --> [OrderRepository]
+
+[UserRepository] --> DB
+[CatalogRepository] --> DB
+[OrderRepository] --> DB
+
 [OrderService] --> [PaymentGateway]
 [NotificationService] --> [EmailSMSProvider]
 [AuthService] --> [OAuthProvider]
-
-[AuthService] --> [DataAccessLayer]
-[CatalogService] --> [DataAccessLayer]
-[OrderService] --> [DataAccessLayer]
-[DataAccessLayer] --> DB
 @enduml
