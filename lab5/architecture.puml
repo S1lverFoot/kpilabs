@@ -1,0 +1,30 @@
+@startuml
+component [StorefrontUI]
+component [APIGateway]
+component [AuthService]
+component [CatalogService]
+component [OrderService]
+component [NotificationService]
+component [DataAccessLayer]
+database "PostgreSQL" as DB
+
+component [PaymentGateway]
+component [EmailSMSProvider]
+component [OAuthProvider]
+
+[StorefrontUI] --> [APIGateway]
+[APIGateway] --> [AuthService]
+[APIGateway] --> [CatalogService]
+[APIGateway] --> [OrderService]
+
+[OrderService] --> [CatalogService]
+[OrderService] --> [NotificationService]
+[OrderService] --> [PaymentGateway]
+[NotificationService] --> [EmailSMSProvider]
+[AuthService] --> [OAuthProvider]
+
+[AuthService] --> [DataAccessLayer]
+[CatalogService] --> [DataAccessLayer]
+[OrderService] --> [DataAccessLayer]
+[DataAccessLayer] --> DB
+@enduml
