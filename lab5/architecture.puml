@@ -1,9 +1,16 @@
 @startuml
 left to right direction
+skinparam componentStyle uml2
 
 package "E-Commerce System (System Boundary)" {
   component [StorefrontUI]
   component [APIGateway]
+
+  interface "IStorefrontAPI" as IAPI
+  interface "IAuthService" as IAuth
+  interface "ICatalogService" as ICat
+  interface "IOrderService" as IOrd
+  interface "INotificationService" as INotif
 
   package "Business Services" {
     component [AuthService]
@@ -11,6 +18,11 @@ package "E-Commerce System (System Boundary)" {
     component [OrderService]
     component [NotificationService]
   }
+
+  interface "IUserRepository" as IUserRepo
+  interface "ICatalogRepository" as ICatRepo
+  interface "IOrderRepository" as IOrdRepo
+  interface "ISQLConnection" as ISQL
 
   package "Data Access Layer" {
     component [UserRepository]
@@ -21,29 +33,58 @@ package "E-Commerce System (System Boundary)" {
   database "PostgreSQL\n(User, Product, Order, Order_Item)" as DB
 }
 
+interface "IPaymentGateway" as IPay
+interface "IMessagingProvider" as IMsg
+interface "IOAuthProvider" as IOAuth
+
 cloud "External Integrations" {
   component [PaymentGateway]
   component [EmailSMSProvider]
   component [OAuthProvider]
 }
 
-[StorefrontUI] --> [APIGateway]
-[APIGateway] --> [AuthService]
-[APIGateway] --> [CatalogService]
-[APIGateway] --> [OrderService]
+' Presentation -> Gateway
+[StorefrontUI] --( IAPI
+IAPI -- [APIGateway]
 
-[OrderService] --> [CatalogService]
-[OrderService] --> [NotificationService]
+' Gateway -> Business Services
+[APIGateway] --( IAuth
+IAuth -- [AuthService]
 
-[AuthService] --> [UserRepository]
-[CatalogService] --> [CatalogRepository]
-[OrderService] --> [OrderRepository]
+[APIGateway] --( ICat
+ICat -- [CatalogService]
 
-[UserRepository] --> DB
-[CatalogRepository] --> DB
-[OrderRepository] --> DB
+[APIGateway] --( IOrd
+IOrd -- [OrderService]
 
-[OrderService] --> [PaymentGateway]
-[NotificationService] --> [EmailSMSProvider]
-[AuthService] --> [OAuthProvider]
+' Inter-service dependencies (Lab 3 & Lab 4)
+[OrderService] --( ICat
+[OrderService] --( INotif
+INotif -- [NotificationService]
+
+' Business Services -> Data Access
+[AuthService] --( IUserRepo
+IUserRepo -- [UserRepository]
+
+[CatalogService] --( ICatRepo
+ICatRepo -- [CatalogRepository]
+
+[OrderService] --( IOrdRepo
+IOrdRepo -- [OrderRepository]
+
+' Data Access -> Persistence (Lab 1)
+[UserRepository] --( ISQL
+[CatalogRepository] --( ISQL
+[OrderRepository] --( ISQL
+ISQL -- DB
+
+' External Integrations (Boundary interfaces)
+[OrderService] --( IPay
+IPay -- [PaymentGateway]
+
+[NotificationService] --( IMsg
+IMsg -- [EmailSMSProvider]
+
+[AuthService] --( IOAuth
+IOAuth -- [OAuthProvider]
 @enduml
